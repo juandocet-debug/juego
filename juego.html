@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pacman Educativo – Higiene Postural</title>
+  <style>
+    :root{
+      --bg:#0f172a;/*slate-900*/
+      --panel:#111827;/*gray-900*/
+      --accent:#22d3ee;/*cyan-400*/
+      --accent2:#a78bfa;/*violet-400*/
+      --good:#10b981;/*emerald-500*/
+      --warn:#f59e0b;/*amber-500*/
+      --bad:#ef4444;/*red-500*/
+      --dot:#93c5fd;/*blue-300*/
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:radial-gradient(1200px 600px at 50% -200px,#1f2937 0%,var(--bg) 60%);color:#e5e7eb;font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,'Helvetica Neue',Arial}
+    header{display:flex;gap:16px;align-items:center;justify-content:center;padding:16px}
+    h1{font-size:clamp(18px,2.8vw,28px);margin:0;font-weight:800;letter-spacing:.5px}
+    .wrap{max-width:1100px;margin:0 auto;padding:16px;display:grid;grid-template-columns:1fr 320px;gap:16px}
+    @media (max-width:980px){.wrap{grid-template-columns:1fr}}
+
+    /* Panel lateral */
+    aside{background:linear-gradient(180deg,#0b1020 0%,#0b1222 100%);border:1px solid #23304a;border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+    .stat{display:grid;grid-template-columns:auto 1fr auto;gap:8px 12px;align-items:center;margin-bottom:6px}
+    .pill{padding:4px 10px;border:1px solid #22324e;border-radius:999px;color:#aad8ff;background:rgba(34,197,94,.08)}
+    .kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;border:1px solid #334155;border-radius:8px;padding:2px 6px;background:#0b1628;color:#cbd5e1}
+    button{all:unset;cursor:pointer;border:1px solid #2b3b57;background:#0b1628;padding:8px 10px;border-radius:10px;color:#d1d5db;display:inline-flex;gap:8px;align-items:center}
+    button:hover{border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.15)}
+    .row{display:flex;gap:8px;flex-wrap:wrap}
+
+    /* Canvas */
+    .stage{position:relative;background:#060b1a;border:1px solid #25324a;border-radius:16px;box-shadow:0 14px 50px rgba(0,0,0,.45);overflow:hidden}
+    canvas{display:block;width:100%;height:auto;background:radial-gradient(250px 180px at 50% -30px,#0b1222 0%,#030712 60%)}
+
+    /* Tip / Quiz modal */
+    .modal{position:absolute;inset:auto 16px 16px 16px;background:#0b1426e6;border:1px solid #294169;color:#e6f3ff;padding:14px;border-radius:14px;display:none;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+    .modal.show{display:block}
+    .modal h3{margin:0 0 8px 0;font-size:18px;color:#a5d8ff}
+    .modal p{margin:0 0 10px 0;line-height:1.4}
+    .opt{display:block;margin:.25rem 0;padding:.5rem;border:1px solid #2a3d5f;border-radius:10px;background:#0a1a32;cursor:pointer}
+    .opt:hover{border-color:#60a5fa}
+
+    .legend{font-size:13px;opacity:.9}
+    .footer{opacity:.7;text-align:center;padding:10px 0 18px}
+  </style>
+</head>
+<body>
+  <header>
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2a10 10 0 100 20 10 10 0 000-20Zm0 2c4.418 0 8 3.582 8 8 0 1.12-.23 2.184-.646 3.151L12 12V4Z" fill="url(#g)"/><defs><linearGradient id="g" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse"><stop stop-color="#22d3ee"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs></svg>
+    <h1>Pac‑Man Educativo: Higiene Postural</h1>
+  </header>
+
+  <div class="wrap">
+    <section class="stage">
+      <canvas id="game" width="672" height="672" aria-label="Juego tipo Pacman educativo"></canvas>
+      <div id="modal" class="modal" role="dialog" aria-live="polite"></div>
+    </section>
+    <aside>
+      <div class="stat"><strong>Puntaje</strong><div></div><span class="pill" id="score">0</span></div>
+      <div class="stat"><strong>Vidas</strong><div></div><span class="pill" id="lives">3</span></div>
+      <div class="stat"><strong>Nivel</strong><div></div><span class="pill" id="level">1</span></div>
+
+      <hr style="border-color:#22324e;margin:10px 0">
+      <p class="legend"><strong>Controles</strong> — Mueve con <span class="kbd">↑</span> <span class="kbd">↓</span> <span class="kbd">←</span> <span class="kbd">→</span> o <span class="kbd">WASD</span>. Pausa: <span class="kbd">P</span>. Reiniciar: <span class="kbd">R</span>.</p>
+      <div class="row" style="margin-top:8px">
+        <button id="btnPause"⏸️ Pausa</button>
+        <button id="btnReset">🔁 Reiniciar</button>
+      </div>
+      <hr style="border-color:#22324e;margin:12px 0">
+      <p class="legend">
+        Recoge <strong>puntos</strong> para sumar y <strong>postu‑tips</strong> (estrellas) para aprender. Al tomar un <em>postu‑tip</em> aparece un consejo o mini‑quiz de higiene postural. ¡Responde bien para más puntos y tiempo de invencibilidad!
+      </p>
+      <ul class="legend">
+        <li>• Píldoras pequeñas: 10 pts</li>
+        <li>• Fruta saludable (🍎/🍌): 50 pts</li>
+        <li>• Estrella Postural ⭐: 150 pts + consejo/quiz</li>
+      </ul>
+    </aside>
+  </div>
+
+  <div class="footer">Hecho con ♥ para promover hábitos saludables: pausas activas, ángulos neutros y carga segura.</div>
+
+<script>
+(() => {
+  // ======= Configuración general =======
+  const TILE = 32;                 // tamaño de celda
+  const ROWS = 21, COLS = 21;      // dimensiones del mapa
+  const SPEED = 2.1;               // px por frame de Pac
+  const GHOST_SPEED = 1.7;         // velocidad de fantasmas
+  const INVINCIBLE_TIME = 8_000;   // ms invencible tras tip correcto
+
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const modal = document.getElementById('modal');
+  const ui = {
+    score: document.getElementById('score'),
+    lives: document.getElementById('lives'),
+    level: document.getElementById('level'),
+    btnPause: document.getElementById('btnPause'),
+    btnReset: document.getElementById('btnReset')
+  };
+
+  const SFX = {
+    eat: new Audio(),
+    power: new Audio(),
+    hurt: new Audio(),
+  };
+  // Sonidos mínimos generados por WebAudio (evitamos archivos externos)
+  function beep(type='sine', freq=880, len=0.06, volume=0.06){
+    try{
+      const actx = new (window.AudioContext||window.webkitAudioContext)();
+      const o = actx.createOscillator();
+      const g = actx.createGain();
+      o.type = type; o.frequency.value = freq; g.gain.value = volume;
+      o.connect(g); g.connect(actx.destination); o.start();
+      setTimeout(()=>{o.stop(); actx.close();}, len*1000);
+    }catch(e){/*silencio si no soporta*/}
+  }
+
+  // ======= Mapa (0 vacio, 1 muro, 2 punto, 3 fruta, 4 estrella-tip) =======
+  // Diseño compacto: bordes y algunos pasillos
+  const MAP = [
+    // 21x21
+    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+    [1,2,2,2,1,2,2,2,2,2,2,2,2,2,2,1,2,2,2,2,1],
+    [1,2,1,2,1,2,1,1,1,2,1,2,1,1,1,1,2,1,2,2,1],
+    [1,4,1,2,2,2,2,3,1,2,2,2,1,3,2,2,2,1,2,4,1],
+    [1,2,1,1,1,2,1,2,1,1,1,2,1,2,1,1,1,1,2,2,1],
+    [1,2,2,2,1,2,1,2,2,2,2,2,1,2,2,2,1,2,2,2,1],
+    [1,2,1,2,1,2,1,1,1,2,1,2,1,1,1,2,1,2,1,2,1],
+    [1,2,1,2,2,2,2,2,1,2,2,2,1,2,2,2,2,2,1,2,1],
+    [1,2,1,1,1,1,1,2,1,1,0,1,1,2,1,1,1,1,1,2,1],
+    [1,2,2,2,2,2,1,2,2,2,2,2,1,2,2,2,2,2,1,2,1],
+    [1,1,1,1,1,2,1,1,1,0,0,1,1,1,2,1,1,1,1,2,1],
+    [1,2,2,2,1,2,2,2,1,0,0,1,2,2,2,1,2,2,2,2,1],
+    [1,2,1,2,1,1,1,2,1,0,0,1,2,1,1,1,2,1,2,1,1],
+    [1,2,1,2,2,2,2,2,2,2,4,2,2,2,2,2,2,1,2,2,1],
+    [1,2,1,1,1,1,1,2,1,1,0,1,1,2,1,1,1,1,1,2,1],
+    [1,3,2,2,2,2,1,2,2,2,0,2,2,2,1,2,2,2,2,3,1],
+    [1,2,1,2,1,2,1,1,1,2,1,2,1,1,1,2,1,2,1,2,1],
+    [1,4,2,2,1,2,2,2,1,2,2,2,1,2,2,2,1,2,2,4,1],
+    [1,2,1,2,1,2,1,2,1,1,1,2,1,2,1,2,1,2,1,2,1],
+    [1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1],
+    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  ];
+
+  // Convertir puntos vacíos (0) en pasillo sin ítems, otros 2 = pellets
+  // ======= Utilidades =======
+  function xyToPx(x,y){return {px:x*TILE+TILE/2, py:y*TILE+TILE/2}}
+  function isWall(x,y){return MAP[y] && MAP[y][x]===1}
+  function isInside(x,y){return x>=0&&x<COLS&&y>=0&&y<ROWS}
+  function pelletAt(x,y){return MAP[y][x]===2}
+  function fruitAt(x,y){return MAP[y][x]===3}
+  function tipAt(x,y){return MAP[y][x]===4}
+
+  // ======= Tips y quizzes de higiene postural =======
+  const TIPS = [
+    {type:'tip', text:'Ajusta la silla para que tus rodillas queden ~90° y los pies apoyados. Si no tocan el piso, usa un reposapiés.'},
+    {type:'tip', text:'Coloca la pantalla a la altura de los ojos: el borde superior al nivel de tus pupilas para evitar flexión cervical.'},
+    {type:'quiz', text:'¿Cada cuánto conviene hacer una micro‑pausa activa?', opts:[
+      {t:'Cada 45–60 min', ok:true},
+      {t:'Solo al final del día', ok:false},
+      {t:'Cada 3 horas', ok:false}
+    ]},
+    {type:'tip', text:'Usa el tronco cerca de la mesa, hombros relajados y antebrazos apoyados. Teclado y mouse a nivel del codo (~90°).'},
+    {type:'quiz', text:'Para levantar una caja pesada correctamente…', opts:[
+      {t:'Flexiono rodillas y mantengo la espalda neutra', ok:true},
+      {t:'Redondeo la espalda y estiro las rodillas', ok:false},
+      {t:'Giro el tronco al levantar', ok:false}
+    ]},
+    {type:'tip', text:'Alterna entre posición sentada y de pie si puedes. 5–10 min de pie por cada hora sentado reduce la fatiga.'},
+    {type:'tip', text:'Evita mirar el celular con la cabeza inclinada. Súbelo a la altura de tus ojos o apóyalo.'},
+    {type:'quiz', text:'¿Qué es lo IDEAL para el mouse?', opts:[
+      {t:'Cerca del cuerpo y en el mismo nivel del teclado', ok:true},
+      {t:'Lejos para estirar el brazo', ok:false},
+      {t:'Más alto que el teclado', ok:false}
+    ]},
+  ];
+  let tipIndex = 0;
+  function nextTip(){ const t = TIPS[tipIndex++ % TIPS.length]; return t; }
+
+  function showModal(contentHTML){
+    modal.innerHTML = contentHTML;
+    modal.classList.add('show');
+  }
+  function hideModal(){ modal.classList.remove('show'); modal.innerHTML = ''; }
+
+  function showTipOrQuiz(){
+    const t = nextTip();
+    if(t.type==='tip'){
+      showModal(`<h3>Postu‑tip ⭐</h3><p>${t.text}</p><button class="opt" id="okTip">¡Entendido!</button>`);
+      document.getElementById('okTip').onclick = ()=>{ hideModal(); grantInvincible(3000); addScore(100); };
+    }else{
+      let html = `<h3>Mini‑quiz ⭐</h3><p>${t.text}</p>`;
+      t.opts.forEach((o,i)=>{ html+=`<button class="opt" data-i="${i}">${o.t}</button>`});
+      showModal(html);
+      modal.querySelectorAll('.opt').forEach(btn=>{
+        btn.onclick = ()=>{
+          const idx = +btn.dataset.i;
+          const ok = t.opts[idx].ok;
+          if(ok){ addScore(200); grantInvincible(INVINCIBLE_TIME); beep('triangle',660,.12,.06); }
+          else { addScore(0); player.slow(2000); beep('sawtooth',200,.12,.06); }
+          hideModal();
+        };
+      });
+    }
+  }
+
+  // ======= Entidades =======
+  class Entity{
+    constructor(x,y,color){ const {px,py}=xyToPx(x,y); this.x=px; this.y=py; this.dir={x:0,y:0}; this.color=color; this.radius=TILE*0.38; }
+    draw(){
+      ctx.fillStyle=this.color; ctx.beginPath(); ctx.arc(this.x,this.y,this.radius,0,Math.PI*2); ctx.fill();
+    }
+    cell(){ return { cx: Math.floor(this.x/TILE), cy: Math.floor(this.y/TILE) } }
+  }
+
+  class Pac extends Entity{
+    constructor(x,y){ super(x,y,'#ffe066'); this.mouth=0; this.speed=SPEED; this.alive=true; this.invUntil=0; }
+    update(dt){
+      // movimiento con colisiones por eje
+      const v = this.speed*(this.isSlowed?0.5:1);
+      this.x = moveWithWalls(this.x, this.dir.x*v, true);
+      this.y = moveWithWalls(this.y, this.dir.y*v, false);
+      // animación boca
+      this.mouth += dt*0.01;
+    }
+    draw(){
+      const open = 0.3 + 0.2*Math.sin(this.mouth);
+      const ang = Math.atan2(this.dir.y||0.0001, this.dir.x||1);
+      ctx.fillStyle = this.isInvincible()? '#ffe066' : '#ffd43b';
+      ctx.beginPath();
+      ctx.moveTo(this.x,this.y);
+      ctx.arc(this.x,this.y,this.radius, ang+open, ang-open, false);
+      ctx.closePath(); ctx.fill();
+    }
+    isInvincible(){ return Date.now()<this.invUntil }
+    grant(t){ this.invUntil = Math.max(this.invUntil, Date.now()+t) }
+    slow(ms){ this.isSlowed=true; setTimeout(()=>this.isSlowed=false, ms) }
+  }
+
+  class Ghost extends Entity{
+    constructor(x,y,color){ super(x,y,color); this.speed=GHOST_SPEED; this.pickDir(); this.fear=0; }
+    update(){
+      // Si con miedo (jugador invencible), huyen (se invierte dirección a veces)
+      if(player.isInvincible() && Math.random()<0.02){ this.dir.x*=-1; this.dir.y*=-1; }
+      // Movimiento rebotando en muros; intenta girar en intersecciones
+      const sp = this.speed*(player.isInvincible()?0.8:1);
+      const nx = this.x + this.dir.x*sp;
+      const ny = this.y + this.dir.y*sp;
+      // comprobar próximo paso
+      if(willHitWall(nx,ny)){
+        this.pickDir();
+      }else{
+        this.x = nx; this.y = ny;
+        if(Math.random()<0.02) this.turnAtIntersection();
+      }
+    }
+    pickDir(){
+      // Direcciones candidatas
+      const dirs = [ {x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1} ];
+      // evita retroceder inmediato
+      const filtered = dirs.filter(d=> d.x!==-this.dir.x || d.y!==-this.dir.y);
+      const choice = filtered[Math.floor(Math.random()*filtered.length)] || dirs[0];
+      this.dir = choice;
+    }
+    turnAtIntersection(){
+      const dirs = [ {x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1} ];
+      const here = this.cell();
+      const options = dirs.filter(d=>!isWall(here.cx + d.x, here.cy + d.y));
+      if(options.length>2){ this.dir = options[Math.floor(Math.random()*options.length)]; }
+    }
+    draw(){
+      // cuerpo
+      ctx.fillStyle = player.isInvincible()? '#60a5fa' : this.color;
+      const r = this.radius, x=this.x, y=this.y;
+      ctx.beginPath();
+      ctx.arc(x,y,r,Math.PI,0);
+      ctx.lineTo(x+r, y+r-4);
+      for(let i=0;i<5;i++){
+        ctx.quadraticCurveTo(x+r-(i+0.5)*(2*r/5), y+r+(i%2?0:4), x+r-(i+1)*(2*r/5), y+r-4);
+      }
+      ctx.closePath(); ctx.fill();
+      // ojos
+      ctx.fillStyle='#fff';
+      ctx.beginPath(); ctx.arc(x-r/3,y-2, r/4, 0, Math.PI*2); ctx.arc(x+r/3,y-2, r/4, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle='#1f2937';
+      ctx.beginPath(); ctx.arc(x-r/3+this.dir.x*2,y-2+this.dir.y*2, r/9, 0, Math.PI*2); ctx.arc(x+r/3+this.dir.x*2,y-2+this.dir.y*2, r/9, 0, Math.PI*2); ctx.fill();
+    }
+  }
+
+  // ======= Movimiento con colisiones a muros =======
+  function willHitWall(nx, ny){
+    const r = TILE*0.38;
+    const left = Math.floor((nx - r)/TILE), right = Math.floor((nx + r)/TILE);
+    const top = Math.floor((ny - r)/TILE), bottom = Math.floor((ny + r)/TILE);
+    return isWall(left,top)||isWall(right,top)||isWall(left,bottom)||isWall(right,bottom);
+  }
+  function moveWithWalls(pos, delta, isX){
+    let nx = pos + delta, ny = pos + delta;
+    const r = TILE*0.38;
+    if(isX){
+      const y = player.y; if(willHitWall(nx,y)){ while(!willHitWall(pos+Math.sign(delta), y)) pos += Math.sign(delta); return pos; } else return nx;
+    } else {
+      const x = player.x; if(willHitWall(x,ny)){ while(!willHitWall(x, pos+Math.sign(delta))) pos += Math.sign(delta); return pos; } else return ny;
+    }
+  }
+
+  // ======= Inicialización =======
+  const player = new Pac(10,15);
+  const ghosts = [ new Ghost(10,10,'#f87171'), new Ghost(9,10,'#34d399'), new Ghost(11,10,'#60a5fa') ];
+
+  let score = 0, lives = 3, level = 1, paused=false, gameOver=false;
+  function addScore(n){ score+=n; ui.score.textContent=score; }
+  function grantInvincible(ms){ player.grant(ms); }
+
+  // ======= Entrada teclado =======
+  const keys = {};
+  window.addEventListener('keydown',e=>{
+    keys[e.key.toLowerCase()] = true;
+    if(e.key==='p' || e.key==='P'){ togglePause(); }
+    if(e.key==='r' || e.key==='R'){ resetGame(); }
+  });
+  window.addEventListener('keyup',e=>{ keys[e.key.toLowerCase()] = false; });
+
+  function handleInput(){
+    const up=keys['arrowup']||keys['w'], down=keys['arrowdown']||keys['s'], left=keys['arrowleft']||keys['a'], right=keys['arrowright']||keys['d'];
+    if(up&&!down){ player.dir={x:0,y:-1}; }
+    else if(down&&!up){ player.dir={x:0,y:1}; }
+    else if(left&&!right){ player.dir={x:-1,y:0}; }
+    else if(right&&!left){ player.dir={x:1,y:0}; }
+  }
+
+  // ======= Bucle principal =======
+  let last=0;
+  function loop(ts){
+    if(!last) last = ts; const dt = ts-last; last = ts;
+    if(!paused && !gameOver){
+      handleInput();
+      player.update(dt);
+      ghosts.forEach(g=>g.update(dt));
+      eatThings();
+      checkCollisions();
+      draw();
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  // ======= Reglas =======
+  function eatThings(){
+    const c = player.cell();
+    // Pellets
+    if(pelletAt(c.cx,c.cy)){
+      MAP[c.cy][c.cx]=0; addScore(10); beep('sine',880,0.05,0.05);
+    }
+    // Fruta
+    if(fruitAt(c.cx,c.cy)){
+      MAP[c.cy][c.cx]=0; addScore(50); beep('square',520,0.07,0.05);
+    }
+    // Estrella (tip/quiz)
+    if(tipAt(c.cx,c.cy)){
+      MAP[c.cy][c.cx]=0; addScore(150); beep('triangle',740,0.12,0.07); showTipOrQuiz();
+    }
+
+    // ¿Nivel completado?
+    if(isLevelCleared()){
+      level++; ui.level.textContent=level; paused=true;
+      showModal(`<h3>¡Nivel ${level-1} completado!</h3><p>¡Excelente postura! Avanzas al nivel ${level}. Las cosas irán un poco más rápido…</p><button class="opt" id="nxt">Continuar</button>`);
+      document.getElementById('nxt').onclick=()=>{ hideModal(); speedUp(); paused=false; };
+    }
+  }
+
+  function isLevelCleared(){
+    for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++) if(MAP[y][x]===2||MAP[y][x]===3||MAP[y][x]===4) return false; return true;
+  }
+  function speedUp(){
+    // Re-poblar algunos ítems y acelerar levemente
+    for(let y=1;y<ROWS-1;y++) for(let x=1;x<COLS-1;x++) if(MAP[y][x]===0 && Math.random()<0.06) MAP[y][x]=2;
+    player.speed*=1.05; ghosts.forEach(g=>g.speed*=1.05);
+  }
+
+  function checkCollisions(){
+    ghosts.forEach(g=>{
+      const dx = g.x - player.x, dy = g.y - player.y; const d2 = dx*dx + dy*dy; const rad = (g.radius+player.radius)*0.9;
+      if(d2 < rad*rad){
+        if(player.isInvincible()){
+          // "Come" fantasma: reaparece en la base
+          addScore(200); beep('square',880,0.08,0.06);
+          const {px,py}=xyToPx(10,10); g.x=px; g.y=py; g.pickDir();
+        } else {
+          // Pierde vida
+          lives--; ui.lives.textContent=lives; beep('sawtooth',160,0.2,0.08);
+          if(lives<=0){ gameOver=true; showModal(`<h3>Fin del juego</h3><p>Puntaje: <strong>${score}</strong>. ¡Sigue practicando buena higiene postural!</p><button class="opt" id="again">Jugar de nuevo</button>`); document.getElementById('again').onclick=resetGame; }
+          else { respawn(); }
+        }
+      }
+    });
+  }
+
+  function respawn(){
+    const p = xyToPx(10,15); player.x=p.px; player.y=p.py; player.dir={x:0,y:0};
+  }
+
+  function resetGame(){
+    // restaurar mapa inicial
+    for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++) INIT_MAP[y][x]!==undefined && (MAP[y][x]=INIT_MAP[y][x]);
+    score=0; lives=3; level=1; ui.score.textContent=0; ui.lives.textContent=3; ui.level.textContent=1; paused=false; gameOver=false; hideModal();
+    const p = xyToPx(10,15); player.x=p.px; player.y=p.py; player.dir={x:0,y:0}; player.invUntil=0; player.speed=SPEED; ghosts.forEach((g,i)=>{ const s=[[10,10],[9,10],[11,10]][i]; const {px,py}=xyToPx(s[0],s[1]); g.x=px; g.y=py; g.speed=GHOST_SPEED; g.pickDir(); });
+  }
+
+  function togglePause(){ paused=!paused; ui.btnPause.textContent = paused? '▶️ Reanudar' : '⏸️ Pausa'; }
+  ui.btnPause.onclick=togglePause; ui.btnReset.onclick=resetGame;
+
+  // Guardar snapshot del mapa inicial para poder reiniciar
+  const INIT_MAP = MAP.map(row=>row.slice());
+
+  // ======= Dibujo =======
+  function drawGrid(){
+    // muros
+    for(let y=0;y<ROWS;y++){
+      for(let x=0;x<COLS;x++){
+        const val = MAP[y][x]; const px = x*TILE, py = y*TILE;
+        if(val===1){
+          ctx.fillStyle = '#0b1c34';
+          ctx.fillRect(px,py,TILE,TILE);
+          ctx.strokeStyle = '#233d69'; ctx.lineWidth=2; ctx.strokeRect(px+1,py+1,TILE-2,TILE-2);
+        }
+        // puntos
+        if(val===2){
+          ctx.fillStyle = 'var(--dot)'; ctx.beginPath(); ctx.arc(px+TILE/2, py+TILE/2, 3, 0, Math.PI*2); ctx.fill();
+        }
+        // fruta
+        if(val===3){ drawFruit(px,py); }
+        // estrella-tip
+        if(val===4){ drawStar(px,py); }
+      }
+    }
+  }
+
+  function drawFruit(px,py){
+    // dibuja una manzana simple
+    ctx.save(); ctx.translate(px+TILE/2, py+TILE/2);
+    ctx.fillStyle='#f87171'; ctx.beginPath(); ctx.arc(-5,0,6,0,Math.PI*2); ctx.arc(5,0,6,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#166534'; ctx.fillRect(-1,-10,2,5); ctx.beginPath(); ctx.moveTo(0,-10); ctx.quadraticCurveTo(8,-16,10,-8); ctx.strokeStyle='#166534'; ctx.stroke();
+    ctx.restore();
+  }
+  function drawStar(px,py){
+    ctx.save(); ctx.translate(px+TILE/2, py+TILE/2); ctx.fillStyle='#fbbf24';
+    const r=8; ctx.beginPath(); for(let i=0;i<5;i++){ const a=(i*2*Math.PI/5)-Math.PI/2; const ax=Math.cos(a)*r, ay=Math.sin(a)*r; const b=(i*2*Math.PI/5+Math.PI/5)-Math.PI/2; const bx=Math.cos(b)*r*0.5, by=Math.sin(b)*r*0.5; if(i===0) ctx.moveTo(ax,ay); else ctx.lineTo(ax,ay); ctx.lineTo(bx,by);} ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    drawGrid();
+    ghosts.forEach(g=>g.draw());
+    player.draw();
+    // aura invencible
+    if(player.isInvincible()){
+      ctx.strokeStyle='rgba(96,165,250,.6)'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(player.x,player.y, player.radius+6, 0, Math.PI*2); ctx.stroke();
+    }
+  }
+
+})();
+</script>
+</body>
+</html>
